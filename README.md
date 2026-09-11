@@ -1,72 +1,61 @@
-# PriceFlow AI
+# PriceFlow
 
-AI-Powered Dynamic Pricing Engine for Shopify stores that optimizes product prices in real-time using machine learning algorithms, competitor tracking, and demand analysis.
+PriceFlow was a one-commit prototype of a Shopify app meant to recommend product prices from cost, sales velocity, inventory and scraped competitor prices.
 
-## Features
+## Status
 
-🤖 **AI-Powered Pricing**: Advanced machine learning algorithms for optimal price recommendations
-📊 **Real-time Analytics**: Comprehensive dashboards with pricing insights and performance metrics
-🔍 **Competitor Tracking**: Automated monitoring of competitor prices across the web
-📈 **A/B Testing**: Split testing framework for pricing strategies
-🎯 **Demand Forecasting**: Predictive analytics for inventory and seasonal trends
-💰 **Revenue Optimization**: Maximize profits while maintaining competitive positioning
+`archived`. Development stopped in September 2025. The repository has one commit, dated 2025-09-21. The only later activity is a Dependabot branch. The code is kept for reference.
 
-## Quick Start
+## Install and first run
 
-### Prerequisites
-- Node.js 18+ and npm 8+
-- PostgreSQL 13+
-- Redis 6+
-- Shopify Partner Account
+Not maintained. For reference, this is what ran on 2026-09-10 with Node 26.5.0 and npm 11.17.0. There is no lockfile, so the install resolved from the version ranges in `package.json` on that day.
 
-### Installation
+```
+npm install --ignore-scripts
+# added 598 packages
 
-1. Clone and install dependencies:
-```bash
-git clone https://github.com/your-org/priceflow-ai.git
-cd priceflow-ai
-npm install
+PORT=3125 node server/index.js
+# GET /health        -> 200 {"status":"OK","version":"1.0.0",...}
+# GET /api/products  -> 200, hard-coded sample products
+
+npm test
+# Test Suites: 1 failed, 1 total
+# Tests:       0 total
+# jest picks up client/src/App.test.tsx and cannot parse JSX
+
+cd client && npm install --ignore-scripts
+# fails: ERESOLVE, @shopify/polaris@13.9.5 needs react ^18, package.json asks for react ^19
+
+cd client && npm install --ignore-scripts --legacy-peer-deps
+# added 1329 packages
+
+cd client && CI=true npm run build
+# crashes: MODULE_NOT_FOUND inside ajv-keywords under react-scripts 5.0.1
 ```
 
-2. Set up environment variables:
-```bash
-cp .env.example .env
-# Edit .env with your configuration
-```
+The server starts and answers with canned data. The client does not build. No test runs.
 
-3. Set up database:
-```bash
-npm run db:migrate
-npm run db:seed
-```
+## What runs today
 
-4. Start development server:
-```bash
-npm run dev
-```
+Nothing is maintained.
 
-## Architecture
+- `server/index.js` starts an Express app with `/health` and five route groups. Every handler in `server/routes/products.js`, `server/routes/pricing.js` and `server/routes/competitors.js` returns hard-coded sample data. The files say "Mock response for now".
+- `server/services/pricingEngine.js`, `abTestingService.js`, `billingService.js` and `competitorService.js` are not required by any route.
+- No route or service opens a PostgreSQL, Redis or Bull connection. `database/init.sql` and `docker-compose.yml` define them, but nothing uses them.
+- Shopify: `server/routes/auth.js` builds the OAuth redirect and exchanges the code for a token. `server/routes/webhooks.js` checks the webhook HMAC. Nothing reads or writes a Shopify product price.
+- There is no machine learning code. The pricing engine is arithmetic rules with fixed limits: a 25 percent maximum price change and a 15 percent minimum margin. `competitorService.js` fetches pages with axios and parses them with cheerio.
+- The `docs/` directory and the `LICENSE` file linked from the previous README do not exist.
 
-- **Backend**: Node.js + Express + TypeScript
-- **Frontend**: React + TypeScript + Shopify Polaris
-- **Database**: PostgreSQL + Redis
-- **ML Pipeline**: Python microservices
-- **Queue System**: Bull Queue
+## Limits
 
-## Revenue Model
+- This is not pricing or financial advice. It is a code archive.
+- It was never validated with real money or live pricing. No code path here changes a price on a store, reads a live store's catalogue, or stores a result. The routes return sample data.
+- Do not install it on a live Shopify store. The OAuth flow requests `write_products` scope by default (`server/routes/auth.js` line 13) and the code that would use that scope was never written.
+- The subscription prices in the previous README are removed. `billingService.js` is not wired to any route, and nothing in the repository takes a payment.
+- `competitorService.js` sends a browser user agent string to other websites. Do not point it at sites whose terms forbid scraping.
 
-- **Starter**: $99/month (up to 100 products)
-- **Professional**: $199/month (up to 1,000 products)
-- **Enterprise**: $299/month (unlimited products)
-- **Usage Fees**: $0.01 per pricing decision beyond plan limits
+## License and contact
 
-## Documentation
+`package.json` declares MIT. The repository has no LICENSE file.
 
-- [Architecture Overview](./docs/ARCHITECTURE.md)
-- [API Documentation](./docs/API.md)
-- [Deployment Guide](./docs/DEPLOYMENT.md)
-- [Contributing](./docs/CONTRIBUTING.md)
-
-## License
-
-MIT License - see [LICENSE](./LICENSE) for details.
+Contact: michael@crowelogic.com
